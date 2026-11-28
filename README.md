@@ -69,6 +69,13 @@ Environment variables for remote mode:
 - `HOST` to override the bind host (default `127.0.0.1`)
 - `PORT` to override the port (default `3000`)
 - `MCP_PATH` to override the MCP endpoint path (default `/mcp`)
+- `MCP_AUTH_TOKEN` to require `Authorization: Bearer <token>` on the MCP endpoint (default: no authentication). `/health` stays open. Generate one with `openssl rand -hex 32`, and set it whenever `HOST` is not `127.0.0.1`.
+
+With a token set, pass it as a header when registering the server, for example in Claude Code:
+
+```bash
+claude mcp add -s user --transport http arr http://your-host:3000/mcp --header "Authorization: Bearer your-token"
+```
 
 ### Docker
 
@@ -287,6 +294,21 @@ Use `sonarr_get_episode_releases` or `radarr_get_movie_releases` to inspect inte
 ### Queue diagnostics
 
 Paginated queue responses include `statusMessages`, `downloadId`, `outputPath`, `sizeBytes` and `sizeLeftBytes`. These fields help distinguish failed downloads from completed downloads awaiting import. Queue absence alone does not establish success or failure. Output paths refer to the configured server filesystem.
+
+### Replacing a bad release
+
+Use these when a downloaded movie, episode or album is bad (wrong language, broken, fake) and you want a different release. Each exists for Radarr (per movie), Sonarr (per episode) and Lidarr (per album).
+
+| Tool | Description |
+|------|-------------|
+| `{service}_get_history` | History for one movie, episode or album, newest first: `id`, `date`, `eventType`, `sourceTitle`. `eventType=1` returns grabs only |
+| `{service}_mark_failed` | **Destructive.** Mark a grabbed history record as failed, which blocklists that release |
+| `radarr_delete_movie_file`, `sonarr_delete_episode_file`, `lidarr_delete_track_file` | **Destructive.** Delete a file from disk (to the app's recycle bin, if one is configured) |
+| `{service}_regrab` | **Destructive unless `dryRun`.** Delete the current file(s), mark the latest grab failed, then search again |
+
+`{service}_regrab` takes the movie, episode or album ID and `dryRun`, which defaults to `true`: a dry run only reports the files, the grab it would blocklist, and the search it would send. Pass `dryRun=false` after reviewing that plan. Everything is looked up before anything changes. If there is no grab in history (for example after a manual import), nothing is changed and a warning is returned, because searching without a blocklisted release could grab the same one again. If a step fails partway, the response lists which steps were applied.
+
+Sonarr deletes the whole episode file, so a multi-episode file is removed for every episode it holds, and all of them are searched. Lidarr deletes every track file of the album. If the app's "Redownload Failed" setting is on (the default), marking a grab failed also makes the app queue its own search. Radarr merges identical queued searches.
 
 ### Add Sonarr and Radarr file metadata tools
 

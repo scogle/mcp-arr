@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Tools for replacing a bad release in Radarr, Sonarr and Lidarr: `{service}_get_history`, `{service}_mark_failed` (blocklists the release), `radarr_delete_movie_file` / `sonarr_delete_episode_file` / `lidarr_delete_track_file`, and `{service}_regrab`, which deletes the current file, marks the latest grab failed and searches again. `regrab` defaults to `dryRun=true` and changes nothing when there is no grab in history. The write tools are annotated as destructive.
+- Optional `MCP_AUTH_TOKEN` for HTTP mode. When set, the MCP endpoint answers `401` unless the request carries `Authorization: Bearer <token>`; `/health` stays open. The server logs a warning when it listens beyond localhost without a token.
+
+### Fixed
+- Service requests no longer fail on endpoints that answer with an empty body, such as Radarr's `DELETE /moviefile/{id}` and `DELETE /queue/{id}`.
+
 ## [1.9.0] - 2026-11-15
 
 ### Added
